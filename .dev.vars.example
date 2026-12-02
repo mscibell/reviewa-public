@@ -1,0 +1,6 @@
+# Copy this file to .dev.vars for local development — wrangler loads it automatically and it's
+# gitignored, so your real secret never gets committed.
+#
+# Only needed if you turn the email gate on (EMAIL_GATE: "on" in wrangler.jsonc). Generate one with:
+#   openssl rand -hex 32
+GATE_SESSION_SECRET=replace-with-a-long-random-string

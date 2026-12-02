@@ -1,0 +1,13 @@
+{
+  "name": "reviewa",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler dev --port 8787 --local",
+    "deploy": "wrangler deploy",
+    "db:init": "wrangler d1 execute reviewa-proto --file schema.sql",
+    "db:init:remote": "wrangler d1 execute reviewa-proto --file schema.sql --remote"
+  },
+  "devDependencies": {
+    "wrangler": "^4.170.0"
+  }
+}

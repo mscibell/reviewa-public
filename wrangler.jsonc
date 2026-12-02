@@ -1,0 +1,42 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "reviewa",
+  "main": "src/worker.js",
+  "compatibility_date": "2025-01-01",
+
+  // Static UI (landing + upload page). run_worker_first so the Worker routes /p/:id prototypes
+  // BEFORE the assets layer serves the landing index.html at "/".
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
+
+  // R2: uploaded prototype bundles, keyed by <projectId>/<relative-path>.
+  // Create with: wrangler r2 bucket create reviewa-prototypes
+  "r2_buckets": [
+    { "binding": "PROTOS", "bucket_name": "reviewa-prototypes" }
+  ],
+
+  // D1: comment threads + messages, scoped per prototype.
+  // Create with: wrangler d1 create reviewa-proto — then paste the database_id it prints below.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "reviewa-proto", "database_id": "REPLACE-WITH-YOUR-D1-DATABASE-ID" }
+  ],
+
+  // Uncomment and point this at your own domain once you've added it to this Cloudflare account
+  // (see README: "Custom domain"). Leave commented out to use the free *.workers.dev subdomain
+  // that `wrangler deploy` prints.
+  // "routes": [
+  //   { "pattern": "reviewa.example.com", "custom_domain": true }
+  // ],
+  "workers_dev": true,
+
+  // Optional email-domain gate, "off" by default — anyone with a link can open it, no login. Set
+  // to "on" and fill in ALLOWED_EMAIL_DOMAIN (plus the GATE_SESSION_SECRET secret) to require
+  // visitors to type an email on your own domain before they can view prototypes or comment.
+  // See README: "Optional: gate the site to your own email domain".
+  "vars": { "EMAIL_GATE": "off", "ALLOWED_EMAIL_DOMAIN": "" },
+
+  // Daily 03:00 UTC sweep of prototypes past their TTL (R2 objects + D1 rows). Adjust the window
+  // with PROTOTYPE_TTL_DAYS in src/worker.js (default 60 days).
+  "triggers": { "crons": ["0 3 * * *"] },
+
+  "dev": { "port": 8787 }
+}

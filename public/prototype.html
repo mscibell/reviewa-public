@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Share a prototype — Reviewa</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<meta name="description" content="Drop a prototype you built and get a link where your team comments right on the running app, pinned to the element." />
+<style>
+  :root{
+    --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --accent:#4f46e5; --accent2:#7c3aed;
+    --accent-soft:#eef2ff; --shadow:0 1px 2px rgba(15,23,42,.06),0 10px 30px rgba(15,23,42,.10);
+    --page-bg:radial-gradient(900px 520px at 50% -180px,var(--accent-soft),transparent),linear-gradient(#f8fafc,#f1f5f9);
+    --card-bg:#fff; --radius-lg:16px; --radius-md:12px; --on-accent:#fff;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;} html,body{margin:0;padding:0;}
+  body{color:var(--ink); min-height:100vh; display:flex; flex-direction:column; background:var(--page-bg);}
+  a{color:inherit;}
+  header{display:flex; align-items:center; gap:9px; padding:22px 28px;}
+  .wm{font-weight:800;letter-spacing:-.02em;font-size:20px;color:var(--ink);}
+  .wm-i{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent;}
+  header .howlink{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:600;color:var(--accent);text-decoration:none;background:#fff;border:1px solid var(--line);padding:8px 14px;border-radius:10px;box-shadow:var(--shadow);transition:border-color .15s;}
+  header .howlink:hover{border-color:var(--accent);}
+  header .howlink svg{width:14px;height:14px;}
+  .sitelink{margin-top:18px;text-align:center;font-size:13px;color:var(--muted);}
+  .sitelink a{color:var(--accent);font-weight:600;text-decoration:none;}
+  .sitelink a:hover{text-decoration:underline;}
+
+  main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px 48px;}
+  .hero{width:100%;max-width:600px;text-align:center;}
+  .kicker{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);background:var(--accent-soft);padding:6px 12px;border-radius:999px;}
+  h1{font-size:40px;line-height:1.1;letter-spacing:-.025em;margin:18px 0 0;}
+  h1 .grad{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .lede{color:var(--muted);font-size:18px;line-height:1.5;margin:15px auto 0;max-width:500px;}
+
+  .drop{margin-top:28px;background:var(--card-bg);border:2px dashed var(--accent2);border-radius:var(--radius-lg);box-shadow:var(--shadow);padding:36px 24px;cursor:pointer;transition:border-color .15s,background .15s;opacity:.9;}
+  .drop:hover,.drop.over{border-color:var(--accent);opacity:1;}
+  .drop.busy{pointer-events:none;opacity:.7;}
+  .drop .ic{width:42px;height:42px;color:var(--accent);margin:0 auto 12px;display:block;}
+  .drop .big{font-size:17px;font-weight:700;}
+  .drop .small{font-size:13.5px;color:var(--muted);margin-top:6px;}
+  .err{color:#f87171;font-size:13.5px;margin-top:14px;min-height:18px;line-height:1.5;}
+  .err a{color:var(--accent);font-weight:600;}
+
+  .result{margin-top:16px;background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius-md);box-shadow:var(--shadow);padding:18px;text-align:left;display:none;}
+  .result.show{display:block;}
+  .result h3{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:7px;color:var(--ink);} .result .ok{color:#16a34a;}
+  .result .row{margin-top:11px;display:flex;gap:8px;align-items:center;}
+  .result code{flex:1;background:var(--accent-soft);border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-family:ui-monospace,Menlo,monospace;font-size:13px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .result a.open,.result button{border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);border-radius:9px;padding:0 14px;height:38px;display:inline-flex;align-items:center;font-weight:600;font-size:13px;cursor:pointer;font-family:inherit;text-decoration:none;}
+  .result .meta{margin-top:9px;font-size:12px;color:var(--muted);}
+  .result .note{margin-top:11px;font-size:12.5px;line-height:1.5;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:9px;padding:9px 11px;}
+  .result .note code{background:#fef3c7;padding:1px 5px;border-radius:4px;font-size:11.5px;}
+
+  .builds{width:100%;max-width:600px;margin-top:34px;}
+  .builds h2{font-size:15px;text-align:center;color:var(--ink);margin:0 0 4px;}
+  .builds .subtle{text-align:center;color:var(--muted);font-size:13px;margin:0 0 16px;}
+  .acc{background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius-md);margin-bottom:11px;overflow:hidden;text-align:left;}
+  .acc summary{list-style:none;cursor:pointer;padding:15px 16px;display:flex;align-items:center;gap:9px;font-weight:800;font-size:14px;-webkit-user-select:none;user-select:none;}
+  .acc summary::-webkit-details-marker{display:none;}
+  .acc summary .ez{font-size:11px;font-weight:600;color:#16a34a;background:#dcfce7;border-radius:999px;padding:2px 8px;}
+  .acc summary .chev{margin-left:auto;color:var(--muted);transition:transform .2s;flex-shrink:0;}
+  .acc[open] summary .chev{transform:rotate(90deg);}
+  .acc .body{padding:0 16px 18px;}
+  .acc .body .intro{font-size:13px;color:var(--muted);line-height:1.6;margin:0 0 18px;} .acc .body .intro b{color:var(--ink);}
+  .inl{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:var(--accent-soft);padding:1px 5px;border-radius:4px;}
+  .step{display:flex;gap:15px;position:relative;padding-bottom:20px;}
+  .step:last-child{padding-bottom:0;}
+  .step .num{flex-shrink:0;width:30px;height:30px;border-radius:50%;border:2px solid var(--accent);color:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;background:var(--card-bg);position:relative;z-index:1;}
+  .step:not(:last-child)::before{content:"";position:absolute;left:15px;top:32px;bottom:-2px;width:2px;background:var(--line);}
+  .step .sb{flex:1;padding-top:4px;min-width:0;}
+  .step .sb .t{font-weight:700;font-size:14px;color:var(--ink);}
+  .step .sb p{margin:4px 0 0;font-size:13px;color:var(--muted);line-height:1.55;} .step .sb p b{color:var(--ink);}
+  .step .cmd{margin-top:10px;}
+  .cmd{position:relative;margin-top:10px;background:#0f172a;color:#e2e8f0;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;line-height:1.6;padding:12px 46px 12px 14px;border-radius:9px;overflow-x:auto;white-space:pre;}
+  .cmd .cmt{color:#64748b;} .cmd .fx{color:#7dd3fc;}
+  .cmd .cp{position:absolute;top:8px;right:8px;border:1px solid #334155;background:#1e293b;color:#cbd5e1;border-radius:7px;padding:4px 9px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;}
+  .cmd .cp:hover{border-color:var(--accent);color:#fff;}
+
+  footer{text-align:center;padding:22px;color:var(--muted);font-size:12px;} footer a{color:var(--muted);}
+  footer a#privacyLink{cursor:pointer;}
+  #picker{display:none;}
+  .pp-bg{position:fixed;inset:0;background:rgba(15,23,42,.4);z-index:80;display:none;align-items:center;justify-content:center;padding:20px;}
+  .pp-bg.open{display:flex;}
+  .pp{background:#fff;border-radius:16px;box-shadow:var(--shadow);width:100%;max-width:620px;max-height:82vh;display:flex;flex-direction:column;text-align:left;}
+  .pp header{display:flex;align-items:center;gap:10px;padding:18px 22px;border-bottom:1px solid var(--line);}
+  .pp header h2{margin:0;font-size:17px;margin-right:auto;}
+  .pp header .x{border:none;background:none;cursor:pointer;color:var(--muted);font-size:22px;line-height:1;}
+  .pp .body{overflow-y:auto;padding:20px 22px;}
+  .pp .body h3{font-size:14px;margin:18px 0 6px;} .pp .body h3:first-child{margin-top:0;}
+  .pp .body p,.pp .body li{font-size:13px;line-height:1.6;color:#334155;margin:0 0 8px;}
+  .pp .body ul{margin:0 0 8px;padding-left:20px;}
+  .pp .body .eff{color:var(--muted);font-size:12px;}
+  .pp .body a{color:var(--accent);}
+  @media (max-width:560px){ h1{font-size:31px;} }
+</style>
+</head>
+<body>
+  <header>
+    <a href="/" style="display:inline-flex;align-items:center;gap:11px;text-decoration:none;">
+      <span class="wm">Review<span class="wm-i">a</span></span>
+    </a>
+    <a class="howlink" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg> Back</a>
+  </header>
+
+  <main>
+    <div class="hero">
+      <span class="kicker">Prototype review</span>
+      <h1>Share a prototype <span class="grad">for feedback</span>.</h1>
+      <p class="lede">Drop your built prototype and get a link where your team leaves comments pinned right on the running app, like commenting in a doc. No sign-up.</p>
+
+      <div class="drop" id="drop">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M12 4v11"/><path d="M7 9l5-5 5 5"/></svg>
+        <div class="big">Drop your file or built folder</div>
+        <div class="small">A single HTML file (e.g. a Claude Design export) or a built site folder. Click to choose a file.</div>
+      </div>
+      <input type="file" id="picker" />
+      <div class="err" id="err"></div>
+
+      <div class="result" id="result">
+        <h3><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Your prototype is live</h3>
+        <div class="row"><code id="protoUrl"></code><a class="open" id="openBtn" target="_blank" rel="noopener">Open</a><button id="copyBtn">Copy</button></div>
+        <div class="note" id="serverNote" style="display:none;"></div>
+        <div class="meta">Share this link with your team — they can open it and comment right away. This instance's operator sets how long links stick around before they expire.</div>
+      </div>
+    </div>
+
+    <div class="builds">
+      <h2>Coming from Claude Design or Figma Make?</h2>
+      <p class="subtle">Here's how to get each one to a link.</p>
+
+      <details class="acc">
+        <summary>Claude Design <span class="ez">no build needed</span>
+          <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></summary>
+        <div class="body">
+          <p class="intro">Claude Design gives you a <b>single self-contained HTML file</b> — nothing to build.</p>
+          <div class="step"><div class="num">1</div><div class="sb">
+            <div class="t">Save the HTML file</div>
+            <p>In Claude Design, download or save the file it gives you (it ends in <b>.html</b>).</p>
+          </div></div>
+          <div class="step"><div class="num">2</div><div class="sb">
+            <div class="t">Drop it in the box above ↑</div>
+            <p>Drag that file onto the drop area, or click to choose it. You get your review link right away.</p>
+          </div></div>
+        </div>
+      </details>
+
+      <details class="acc">
+        <summary>Figma Make <span style="font-weight:600;color:var(--muted);font-size:12.5px;">(and v0, Bolt)</span>
+          <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></summary>
+        <div class="body">
+          <p class="intro">These give you a <b>source project</b> — a folder of code that has to be built first, so dropping the folder as-is won't work. Do this once. Each command has a Copy button on the right.</p>
+
+          <div class="step"><div class="num">1</div><div class="sb">
+            <div class="t">Download the code</div>
+            <p>In Figma Make, open the <b>⋯</b> menu → <b>Download code</b>, then unzip the file you get (double-click it).</p>
+          </div></div>
+
+          <div class="step"><div class="num">2</div><div class="sb">
+            <div class="t">Point your Terminal at that folder</div>
+            <p>Open <b>Terminal</b>, type <span class="inl">cd</span> and a space, then <b>drag the unzipped folder onto the Terminal window</b> — it fills in the path for you. Press Enter.</p>
+            <div class="cmd" data-copy="cd your-unzipped-folder"><span class="fx">cd</span> your-unzipped-folder</div>
+          </div></div>
+
+          <div class="step"><div class="num">3</div><div class="sb">
+            <div class="t">Build it and get your link</div>
+            <p>Paste this and press Enter. It installs, builds, uploads, and prints your review link. (This assumes this page is served from the Reviewa instance itself, so the commands below point at it.)</p>
+            <div class="cmd" id="cliCmd" data-copy=""></div>
+            <p style="color:#94a3b8">Needs <a href="https://nodejs.org" target="_blank" rel="noopener" style="color:var(--accent)">Node 18+</a>. Prefer a coding agent like Claude Code or Cursor? Open the folder there and paste that last command instead.</p>
+          </div></div>
+        </div>
+      </details>
+    </div>
+  </main>
+
+  <footer>Reviewa · self-hosted · <a id="privacyLink">Privacy &amp; data</a></footer>
+
+  <div class="pp-bg" id="ppModal">
+    <div class="pp">
+      <header><h2>Privacy &amp; data</h2><button class="x" id="ppClose" title="Close">&times;</button></header>
+      <div class="body">
+        <p class="eff">This note describes what the Reviewa <em>software</em> does with data by default. The
+        organization running this particular instance may add its own policy, authentication, or
+        retention rules — ask them if you need specifics for this deployment.</p>
+
+        <h3>What this does</h3>
+        <p>You upload a prototype you built; this instance hosts it and gives you a link where
+        others can leave comments pinned to parts of the running app.</p>
+
+        <h3>Information processed</h3>
+        <ul>
+          <li><b>Prototypes you upload.</b> The files (HTML, CSS, JavaScript, images) are stored so they can be
+          served at your review link. Only upload work you have the right to share.</li>
+          <li><b>Comments &amp; a display name.</b> The comment text people write, and a display name each person
+          types (saved in your own browser's local storage so you don't retype it).</li>
+          <li><b>An optional email gate.</b> If this instance's operator has turned that on, the email you type
+          to unlock it is stored in a signed session cookie in your browser — see their own policy for details.</li>
+          <li><b>Basic technical data.</b> Standard request data (such as an IP address) is processed transiently
+          by whatever infrastructure this instance runs on.</li>
+        </ul>
+
+        <h3>No bundled analytics</h3>
+        <p>The Reviewa software ships with <b>no analytics or tracking scripts</b> of its own, on this page or on
+        the hosted prototype pages. An operator could add their own — this note can't speak for a specific
+        deployment.</p>
+
+        <h3>Retention &amp; deletion</h3>
+        <p>Prototypes are temporary by default: a scheduled sweep removes a prototype and everything in it
+        — uploaded files and comments — after a retention window the operator configures (60 days out of
+        the box). Ask this instance's operator what window they use.</p>
+
+        <h3>Not legal advice</h3>
+        <p>This describes the open-source software's default behavior in plain language, not any specific
+        deployment's policy, and isn't legal advice.</p>
+      </div>
+    </div>
+  </div>
+
+<script>
+  var $ = function(id){ return document.getElementById(id); };
+  var drop = $('drop'), picker = $('picker'), err = $('err'), result = $('result');
+
+  (function(){
+    var origin = location.origin;
+    var cmdEl = $('cliCmd');
+    var text = "curl -fsSL " + origin + "/cli.mjs -o /tmp/reviewa.mjs\nnode /tmp/reviewa.mjs deploy .";
+    cmdEl.setAttribute('data-copy', text);
+    cmdEl.innerHTML = '<span class="fx">curl</span> -fsSL ' + origin + '/cli.mjs -o /tmp/reviewa.mjs\n<span class="fx">node</span> /tmp/reviewa.mjs deploy .';
+  })();
+
+  drop.onclick = function(){ picker.click(); };
+  picker.onchange = function(){ if (picker.files && picker.files.length) fromList([].slice.call(picker.files)); };
+
+  drop.addEventListener('dragover', function(e){ e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', function(){ drop.classList.remove('over'); });
+  drop.addEventListener('drop', function(e){
+    e.preventDefault(); drop.classList.remove('over');
+    var items = [].slice.call(e.dataTransfer.items).map(function(i){ return i.webkitGetAsEntry && i.webkitGetAsEntry(); }).filter(Boolean);
+    if (items.length) { var files = []; var pending = items.map(function(en){ return walk(en, files); });
+      Promise.all(pending).then(function(){ upload(files); }); }
+    else if (e.dataTransfer.files.length) fromList([].slice.call(e.dataTransfer.files));
+  });
+
+  function fromList(list){ upload(list.map(function(f){ f._rel = f.webkitRelativePath || f.name; return f; })); }
+
+  function walk(entry, out){
+    return new Promise(function(res){
+      if (entry.isFile) entry.file(function(f){ f._rel = entry.fullPath.replace(/^\//,''); out.push(f); res(); });
+      else if (entry.isDirectory) entry.createReader().readEntries(function(ents){ Promise.all(ents.map(function(e){ return walk(e, out); })).then(res); });
+      else res();
+    });
+  }
+
+  function relPath(f){
+    var p = f._rel || f.webkitRelativePath || f.name;
+    var parts = p.split('/');
+    if (parts.length > 1) parts.shift();   // drop the top folder name so index.html sits at root
+    return parts.join('/');
+  }
+
+  async function upload(files){
+    err.innerHTML = ''; result.classList.remove('show');
+    files = files.filter(function(f){ return !relPath(f).split('/').some(function(s){ return s==='node_modules'||s==='.git'||s==='.next'||s==='.vite'||s==='.DS_Store'; }); });
+    if (!files.length) { err.textContent = 'That looked empty.'; return; }
+    var rels = files.map(relPath);
+    var htmls = rels.filter(function(r){ return r.toLowerCase().endsWith('.html'); });
+    var rootIndex = files[rels.indexOf('index.html')];
+    var singleHtml = !rootIndex && htmls.length === 1;
+
+    // We host static files as-is (no build step). So the only things we can't serve are: an index.html
+    // that still points at un-built source (would load blank), or no usable index.html at all. A
+    // package.json alone is fine — plenty of static projects have one.
+    var serverNote = '';
+    if (rootIndex) {
+      var txt = '';
+      try { txt = await rootIndex.text(); } catch (e) {}
+      if (/<script[^>]+src=["']\.?\/src\//i.test(txt) || /<script[^>]+type=["']module["'][^>]*src=["'][^"']*\.(t|j)sx?["']/i.test(txt)) {
+        err.innerHTML = "This folder's <code>index.html</code> still points at un-built source code, so it would load blank. Build it first — see <b>Figma Make</b> below.";
+        return;
+      }
+      // Cheap server sniff: same-origin fetches to paths that aren't static files in the bundle, or a
+      // server entry file, mean this needs a backend we don't run. Warn (don't block) — the shell is reviewable.
+      var have = {}; rels.forEach(function(r){ have[r.toLowerCase()] = 1; });
+      var missing = [], m, re = /\bfetch\(\s*["'`](\/[^"'`?#\s]*)/g;
+      while ((m = re.exec(txt))) { var p = m[1].replace(/^\/+/, '').toLowerCase(); if (p && !have[p]) missing.push(m[1]); }
+      var serverFile = rels.some(function(r){ return /^(server|app|index)\.(js|ts|mjs|py)$/.test(r) && r !== 'index.js'; }) || rels.indexOf('server.js') !== -1;
+      if (missing.length || serverFile) {
+        serverNote = "Heads-up: this prototype " + (missing.length ? ("loads data from <code>" + missing[0] + "</code>") : "looks like it runs its own server") +
+          ", which Reviewa doesn't run — we host static files only. The page and layout are fully reviewable, but any server-loaded content will be missing.";
+      }
+    } else if (!singleHtml) {
+      err.innerHTML = rels.indexOf('package.json') !== -1
+        ? "That's a <b>source project</b> with no built <code>index.html</code> at its root, so it needs a build first. See <b>Figma Make</b> below."
+        : "No index.html found. Drop a <b>single HTML file</b>, or a <b>folder</b> that has an index.html at its top level.";
+      return;
+    }
+
+    drop.classList.add('busy'); drop.querySelector('.big').textContent = 'Uploading ' + files.length + ' file(s)…';
+    var fd = new FormData();
+    files.forEach(function(f){ fd.append(relPath(f), f, f.name); });
+    fetch('/api/upload', { method:'POST', body: fd }).then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
+      .then(function(x){
+        if (!x.ok) throw new Error(x.d.error || 'upload failed');
+        $('protoUrl').textContent = x.d.url; $('openBtn').href = x.d.url;
+        var sn = $('serverNote'); if (serverNote) { sn.innerHTML = serverNote; sn.style.display = 'block'; } else { sn.style.display = 'none'; }
+        result.classList.add('show');
+      })
+      .catch(function(e){ err.textContent = 'Something went wrong: ' + e.message; })
+      .then(function(){ drop.classList.remove('busy'); drop.querySelector('.big').textContent = 'Drop your file or built folder'; });
+  }
+
+  $('copyBtn').onclick = function(){ navigator.clipboard.writeText($('protoUrl').textContent).then(function(){ $('copyBtn').textContent='Copied'; setTimeout(function(){$('copyBtn').textContent='Copy';},1400); }); };
+
+  document.querySelectorAll('.cmd[data-copy]').forEach(function(el){
+    var b = document.createElement('button'); b.className='cp'; b.textContent='Copy';
+    b.onclick = function(){ navigator.clipboard.writeText(el.getAttribute('data-copy')).then(function(){ b.textContent='Copied'; setTimeout(function(){b.textContent='Copy';},1400); }); };
+    el.appendChild(b);
+  });
+
+  var ppModal = $('ppModal');
+  $('privacyLink').onclick = function(){ ppModal.classList.add('open'); };
+  $('ppClose').onclick = function(){ ppModal.classList.remove('open'); };
+  ppModal.addEventListener('click', function(e){ if (e.target === ppModal) ppModal.classList.remove('open'); });
+</script>
+</body>
+</html>
